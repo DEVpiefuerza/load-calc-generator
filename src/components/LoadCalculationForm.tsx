@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LoadCalculationData, COMMON_APPLIANCES, CalculationResult } from "@/types/load-calculation";
+import { LoadCalculationData, COMMON_APPLIANCES, COMMON_HEATING, COMMON_COOLING, CalculationResult } from "@/types/load-calculation";
 import { FileDown, Search } from "lucide-react";
 import { calculateNECLoad } from "@/lib/nec-calculations";
 import { LiveCalculationPanel } from "./LiveCalculationPanel";
@@ -36,13 +36,20 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
       smallApplianceCircuits: 2,
       laundryCircuits: 1,
     },
-    heatingLoad: {
-      heatingVA: 0,
-    },
-    coolingLoad: {
-      acUnits: 0,
-      vaPerUnit: 5000,
-    },
+    heatingLoads: COMMON_HEATING.map(app => ({
+      name: app.name,
+      count: app.defaultCount,
+      vaPerItem: app.defaultVA,
+      voltage: app.defaultVoltage,
+      isCustom: false,
+    })),
+    coolingLoads: COMMON_COOLING.map(app => ({
+      name: app.name,
+      count: app.defaultCount,
+      vaPerItem: app.defaultVA,
+      voltage: app.defaultVoltage,
+      isCustom: false,
+    })),
     otherLoads: COMMON_APPLIANCES.map(app => ({
       name: app.name,
       count: app.defaultCount,
@@ -74,6 +81,38 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
     }
   };
 
+  const updateHeatingLoad = (index: number, field: string, value: number) => {
+    const newHeatingLoads = [...formData.heatingLoads];
+    newHeatingLoads[index] = { ...newHeatingLoads[index], [field]: value };
+    setFormData({ ...formData, heatingLoads: newHeatingLoads });
+  };
+
+  const addCustomHeatingLoad = () => {
+    setFormData({
+      ...formData,
+      heatingLoads: [
+        ...formData.heatingLoads,
+        { name: "Custom Heating", count: 1, vaPerItem: 0, voltage: 240, isCustom: true },
+      ],
+    });
+  };
+
+  const updateCoolingLoad = (index: number, field: string, value: number) => {
+    const newCoolingLoads = [...formData.coolingLoads];
+    newCoolingLoads[index] = { ...newCoolingLoads[index], [field]: value };
+    setFormData({ ...formData, coolingLoads: newCoolingLoads });
+  };
+
+  const addCustomCoolingLoad = () => {
+    setFormData({
+      ...formData,
+      coolingLoads: [
+        ...formData.coolingLoads,
+        { name: "Custom Cooling", count: 1, vaPerItem: 0, voltage: 240, isCustom: true },
+      ],
+    });
+  };
+
   const updateOtherLoad = (index: number, field: string, value: number) => {
     const newOtherLoads = [...formData.otherLoads];
     newOtherLoads[index] = { ...newOtherLoads[index], [field]: value };
@@ -93,6 +132,28 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
   const removeCustomLoad = (index: number) => {
     const newOtherLoads = formData.otherLoads.filter((_, i) => i !== index);
     setFormData({ ...formData, otherLoads: newOtherLoads });
+  };
+
+  const removeCustomHeatingLoad = (index: number) => {
+    const newHeatingLoads = formData.heatingLoads.filter((_, i) => i !== index);
+    setFormData({ ...formData, heatingLoads: newHeatingLoads });
+  };
+
+  const updateCustomHeatingLoadName = (index: number, name: string) => {
+    const newHeatingLoads = [...formData.heatingLoads];
+    newHeatingLoads[index] = { ...newHeatingLoads[index], name };
+    setFormData({ ...formData, heatingLoads: newHeatingLoads });
+  };
+
+  const removeCustomCoolingLoad = (index: number) => {
+    const newCoolingLoads = formData.coolingLoads.filter((_, i) => i !== index);
+    setFormData({ ...formData, coolingLoads: newCoolingLoads });
+  };
+
+  const updateCustomCoolingLoadName = (index: number, name: string) => {
+    const newCoolingLoads = [...formData.coolingLoads];
+    newCoolingLoads[index] = { ...newCoolingLoads[index], name };
+    setFormData({ ...formData, coolingLoads: newCoolingLoads });
   };
 
   const updateCustomLoadName = (index: number, name: string) => {
@@ -352,22 +413,97 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
           <CardTitle>Heating Load</CardTitle>
           <CardDescription>Electric heating system rating</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            <Label htmlFor="heatingVA">Heating VA (Volt-Amperes)</Label>
-            <Input
-              id="heatingVA"
-              type="number"
-              min="0"
-              value={formData.heatingLoad.heatingVA || ""}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  heatingLoad: { heatingVA: parseInt(e.target.value) || 0 },
-                })
-              }
-            />
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground pb-2 border-b">
+            <div className="col-span-4"></div>
+            <div className="col-span-2 text-center">Qty.</div>
+            <div className="col-span-2 text-center">VA</div>
+            <div className="col-span-2 text-center">V</div>
+            <div className="col-span-2 text-center">Total</div>
           </div>
+          {formData.heatingLoads.map((load, index) => {
+            const heatingSpec = COMMON_HEATING[index];
+            const total = load.count * load.vaPerItem;
+            const amps = load.voltage ? (load.vaPerItem / load.voltage).toFixed(1) : 0;
+            const description = `${load.vaPerItem} VA (${amps}A at ${load.voltage}V)`;
+            
+            return (
+              <div key={`${load.name}-${index}`} className="grid grid-cols-12 gap-2 items-center">
+                <div className="col-span-4">
+                  {load.isCustom ? (
+                    <Input
+                      value={load.name}
+                      onChange={(e) => updateCustomHeatingLoadName(index, e.target.value)}
+                      className="h-8 text-sm font-medium mb-1"
+                      placeholder="Custom heating name"
+                    />
+                  ) : (
+                    <p className="text-sm font-medium">{load.name}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">{description}</p>
+                </div>
+                <div className="col-span-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    value={load.count}
+                    onChange={(e) => updateHeatingLoad(index, 'count', parseInt(e.target.value) || 0)}
+                    className="h-9 text-center"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    value={load.vaPerItem}
+                    onChange={(e) => updateHeatingLoad(index, 'vaPerItem', parseInt(e.target.value) || 0)}
+                    className="h-9 text-center"
+                  />
+                </div>
+                <div className="col-span-2">
+                  {load.isCustom ? (
+                    <select
+                      value={load.voltage}
+                      onChange={(e) => updateHeatingLoad(index, 'voltage', parseInt(e.target.value))}
+                      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                    >
+                      <option value={120}>120</option>
+                      <option value={240}>240</option>
+                    </select>
+                  ) : (
+                    <div className="h-9 flex items-center justify-center text-sm text-muted-foreground">
+                      {load.voltage}
+                    </div>
+                  )}
+                </div>
+                <div className="col-span-2 flex items-center gap-2">
+                  <div className="flex-1 h-9 flex items-center justify-center bg-muted rounded-md text-sm font-medium">
+                    {total.toLocaleString()}
+                  </div>
+                  {load.isCustom && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9"
+                      onClick={() => removeCustomHeatingLoad(index)}
+                    >
+                      ×
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addCustomHeatingLoad}
+            className="w-full"
+          >
+            + Add Custom Heating Load
+          </Button>
         </CardContent>
       </Card>
 
@@ -376,43 +512,97 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
           <CardTitle>Cooling Load</CardTitle>
           <CardDescription>Air conditioning units</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="acUnits">Number of AC Units</Label>
-            <Input
-              id="acUnits"
-              type="number"
-              min="0"
-              value={formData.coolingLoad.acUnits || ""}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  coolingLoad: {
-                    ...formData.coolingLoad,
-                    acUnits: parseInt(e.target.value) || 0,
-                  },
-                })
-              }
-            />
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground pb-2 border-b">
+            <div className="col-span-4"></div>
+            <div className="col-span-2 text-center">Qty.</div>
+            <div className="col-span-2 text-center">VA</div>
+            <div className="col-span-2 text-center">V</div>
+            <div className="col-span-2 text-center">Total</div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="vaPerUnit">VA per Unit</Label>
-            <Input
-              id="vaPerUnit"
-              type="number"
-              min="0"
-              value={formData.coolingLoad.vaPerUnit}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  coolingLoad: {
-                    ...formData.coolingLoad,
-                    vaPerUnit: parseInt(e.target.value) || 0,
-                  },
-                })
-              }
-            />
-          </div>
+          {formData.coolingLoads.map((load, index) => {
+            const coolingSpec = COMMON_COOLING[index];
+            const total = load.count * load.vaPerItem;
+            const amps = load.voltage ? (load.vaPerItem / load.voltage).toFixed(1) : 0;
+            const description = `${load.vaPerItem} VA (${amps}A at ${load.voltage}V)`;
+            
+            return (
+              <div key={`${load.name}-${index}`} className="grid grid-cols-12 gap-2 items-center">
+                <div className="col-span-4">
+                  {load.isCustom ? (
+                    <Input
+                      value={load.name}
+                      onChange={(e) => updateCustomCoolingLoadName(index, e.target.value)}
+                      className="h-8 text-sm font-medium mb-1"
+                      placeholder="Custom cooling name"
+                    />
+                  ) : (
+                    <p className="text-sm font-medium">{load.name}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">{description}</p>
+                </div>
+                <div className="col-span-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    value={load.count}
+                    onChange={(e) => updateCoolingLoad(index, 'count', parseInt(e.target.value) || 0)}
+                    className="h-9 text-center"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    value={load.vaPerItem}
+                    onChange={(e) => updateCoolingLoad(index, 'vaPerItem', parseInt(e.target.value) || 0)}
+                    className="h-9 text-center"
+                  />
+                </div>
+                <div className="col-span-2">
+                  {load.isCustom ? (
+                    <select
+                      value={load.voltage}
+                      onChange={(e) => updateCoolingLoad(index, 'voltage', parseInt(e.target.value))}
+                      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                    >
+                      <option value={120}>120</option>
+                      <option value={240}>240</option>
+                    </select>
+                  ) : (
+                    <div className="h-9 flex items-center justify-center text-sm text-muted-foreground">
+                      {load.voltage}
+                    </div>
+                  )}
+                </div>
+                <div className="col-span-2 flex items-center gap-2">
+                  <div className="flex-1 h-9 flex items-center justify-center bg-muted rounded-md text-sm font-medium">
+                    {total.toLocaleString()}
+                  </div>
+                  {load.isCustom && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9"
+                      onClick={() => removeCustomCoolingLoad(index)}
+                    >
+                      ×
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addCustomCoolingLoad}
+            className="w-full"
+          >
+            + Add Custom Cooling Load
+          </Button>
         </CardContent>
       </Card>
 

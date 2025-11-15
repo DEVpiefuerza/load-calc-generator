@@ -9,10 +9,16 @@ export function calculateNECLoad(data: LoadCalculationData): CalculationResult {
     data.generalLoad.laundryCircuits * 1500;
 
   // Heating Load
-  const heatingLoadTotal = data.heatingLoad.heatingVA;
+  const heatingLoadTotal = data.heatingLoads.reduce(
+    (sum, load) => sum + (load.count * load.vaPerItem), 
+    0
+  );
 
   // Cooling Load
-  const coolingLoadTotal = data.coolingLoad.acUnits * data.coolingLoad.vaPerUnit;
+  const coolingLoadTotal = data.coolingLoads.reduce(
+    (sum, load) => sum + (load.count * load.vaPerItem), 
+    0
+  );
 
   // Other Loads
   const otherLoadTotal = data.otherLoads.reduce(
