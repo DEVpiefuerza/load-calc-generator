@@ -8,26 +8,60 @@ export function generateLoadCalculationPDF(
 ): void {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  
+  // Add footer function with page numbers
+  const addFooter = () => {
+    const totalPages = (doc as any).internal.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setFont("helvetica", "normal");
+      
+      // Page number on the left
+      doc.text(
+        `Page ${i} of ${totalPages}`,
+        14,
+        pageHeight - 10
+      );
+      
+      // Reference number in center
+      doc.text(
+        `Reference / Permit #: ${data.projectInfo.jobNumber}`,
+        pageWidth / 2,
+        pageHeight - 10,
+        { align: "center" }
+      );
+      
+      // Date on the right
+      doc.text(
+        `Generated: ${new Date().toLocaleDateString('en-US')}`,
+        pageWidth - 14,
+        pageHeight - 10,
+        { align: "right" }
+      );
+    }
+  };
   
   // Header
-  doc.setFontSize(10);
+  doc.setFontSize(9);
   doc.text("Prepared by:", 14, 20);
-  doc.text(`${data.projectInfo.preparedBy}, ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`, 14, 25);
-  doc.text(`${data.projectInfo.company} • License: #${data.projectInfo.license}`, 14, 30);
-  doc.text(`${data.projectInfo.phone}   •   ${data.projectInfo.email}`, 14, 35);
+  doc.text(`${data.projectInfo.preparedBy}, ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`, 14, 24);
+  doc.text(`${data.projectInfo.company} • License: #${data.projectInfo.license}`, 14, 28);
+  doc.text(`${data.projectInfo.phone}   •   ${data.projectInfo.email}`, 14, 32);
 
   doc.text("Load calculation for:", pageWidth - 14, 20, { align: "right" });
-  doc.text(data.projectInfo.address, pageWidth - 14, 25, { align: "right" });
-  doc.text(`${data.projectInfo.city} ${data.projectInfo.state}, ${data.projectInfo.zipCode}`, pageWidth - 14, 30, { align: "right" });
-  doc.text(`Reference / Permit #: ${data.projectInfo.jobNumber}`, pageWidth - 14, 35, { align: "right" });
+  doc.text(data.projectInfo.address, pageWidth - 14, 24, { align: "right" });
+  doc.text(`${data.projectInfo.city} ${data.projectInfo.state}, ${data.projectInfo.zipCode}`, pageWidth - 14, 28, { align: "right" });
+  doc.text(`Reference / Permit #: ${data.projectInfo.jobNumber}`, pageWidth - 14, 32, { align: "right" });
 
-  let yPos = 50;
+  let yPos = 42;
 
   // General Load
-  doc.setFontSize(14);
+  doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
   doc.text("General load", 14, yPos);
-  yPos += 5;
+  yPos += 4;
 
   const generalLoadBody = [];
   if (data.generalLoad.squareFootage > 0) {
@@ -45,20 +79,21 @@ export function generateLoadCalculationPDF(
     head: [["Description", "Count", "VA", "Total"]],
     body: generalLoadBody,
     theme: "striped",
-    styles: { fontSize: 10 },
-    headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+    styles: { fontSize: 8, cellPadding: 2 },
+    headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold", fontSize: 8 },
     alternateRowStyles: { fillColor: [250, 250, 250] },
+    margin: { bottom: 20 },
   });
 
-  yPos = (doc as any).lastAutoTable.finalY + 10;
+  yPos = (doc as any).lastAutoTable.finalY + 6;
 
   // Heating Load - filter out zero-count loads
   const activeHeatingLoads = data.heatingLoads.filter(load => load.count > 0);
   if (activeHeatingLoads.length > 0) {
-    doc.setFontSize(14);
+    doc.setFontSize(11);
     doc.setFont("helvetica", "bold");
     doc.text("Heating load", 14, yPos);
-    yPos += 5;
+    yPos += 4;
 
     autoTable(doc, {
       startY: yPos,
@@ -70,21 +105,22 @@ export function generateLoadCalculationPDF(
         `${(load.count * load.vaPerItem).toLocaleString()} VA`
       ]),
       theme: "striped",
-      styles: { fontSize: 10 },
-      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold", fontSize: 8 },
       alternateRowStyles: { fillColor: [250, 250, 250] },
+      margin: { bottom: 20 },
     });
 
-    yPos = (doc as any).lastAutoTable.finalY + 10;
+    yPos = (doc as any).lastAutoTable.finalY + 6;
   }
 
   // Cooling Load - filter out zero-count loads
   const activeCoolingLoads = data.coolingLoads.filter(load => load.count > 0);
   if (activeCoolingLoads.length > 0) {
-    doc.setFontSize(14);
+    doc.setFontSize(11);
     doc.setFont("helvetica", "bold");
     doc.text("Cooling load", 14, yPos);
-    yPos += 5;
+    yPos += 4;
 
     autoTable(doc, {
       startY: yPos,
@@ -96,21 +132,22 @@ export function generateLoadCalculationPDF(
         `${(load.count * load.vaPerItem).toLocaleString()} VA`
       ]),
       theme: "striped",
-      styles: { fontSize: 10 },
-      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold", fontSize: 8 },
       alternateRowStyles: { fillColor: [250, 250, 250] },
+      margin: { bottom: 20 },
     });
 
-    yPos = (doc as any).lastAutoTable.finalY + 10;
+    yPos = (doc as any).lastAutoTable.finalY + 6;
   }
 
   // Other Load - filter out zero-count loads
   const activeOtherLoads = data.otherLoads.filter(load => load.count > 0);
   if (activeOtherLoads.length > 0) {
-    doc.setFontSize(14);
+    doc.setFontSize(11);
     doc.setFont("helvetica", "bold");
     doc.text("Other load", 14, yPos);
-    yPos += 5;
+    yPos += 4;
 
     autoTable(doc, {
       startY: yPos,
@@ -122,19 +159,20 @@ export function generateLoadCalculationPDF(
         `${(load.count * load.vaPerItem).toLocaleString()} VA`
       ]),
       theme: "striped",
-      styles: { fontSize: 10 },
-      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold", fontSize: 8 },
       alternateRowStyles: { fillColor: [250, 250, 250] },
+      margin: { bottom: 20 },
     });
 
-    yPos = (doc as any).lastAutoTable.finalY + 10;
+    yPos = (doc as any).lastAutoTable.finalY + 6;
   }
 
   // Final Calculation
-  doc.setFontSize(14);
+  doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
   doc.text("Final calculation", 14, yPos);
-  yPos += 5;
+  yPos += 4;
 
   autoTable(doc, {
     startY: yPos,
@@ -147,20 +185,13 @@ export function generateLoadCalculationPDF(
       ["Existing or proposed service amperage", `${result.proposedServiceAmperage} A`],
     ],
     theme: "striped",
-    styles: { fontSize: 10, fontStyle: "bold" },
+    styles: { fontSize: 8, fontStyle: "bold", cellPadding: 2 },
     alternateRowStyles: { fillColor: [250, 250, 250] },
+    margin: { bottom: 20 },
   });
 
-  // Footer
-  const footerY = doc.internal.pageSize.getHeight() - 15;
-  doc.setFontSize(8);
-  doc.setFont("helvetica", "normal");
-  doc.text(
-    `Report generated on ${new Date().toLocaleDateString('en-US')}`,
-    pageWidth / 2,
-    footerY,
-    { align: "center" }
-  );
+  // Add footer with page numbers
+  addFooter();
 
   // Save
   const fileName = `Load_calculation_-_${new Date().toISOString().split('T')[0]}_-_${data.projectInfo.address.replace(/\s+/g, '_')}.pdf`;

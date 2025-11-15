@@ -108,7 +108,7 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
       ...formData,
       coolingLoads: [
         ...formData.coolingLoads,
-        { name: "Custom Cooling", count: 1, vaPerItem: 0, voltage: 240, isCustom: true },
+        { name: "Additional HVAC Unit", count: 1, vaPerItem: 0, voltage: 240, isCustom: true },
       ],
     });
   };
@@ -235,7 +235,7 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="jobNumber">Job Number</Label>
+              <Label htmlFor="jobNumber">Reference / Permit #</Label>
               <Input
                 id="jobNumber"
                 required
@@ -246,6 +246,7 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
                     projectInfo: { ...formData.projectInfo, jobNumber: e.target.value },
                   })
                 }
+                placeholder="Enter reference or permit number"
               />
             </div>
             <div className="space-y-2">
