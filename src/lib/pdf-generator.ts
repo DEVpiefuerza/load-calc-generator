@@ -29,62 +29,76 @@ export function generateLoadCalculationPDF(
   doc.text("General load", 14, yPos);
   yPos += 5;
 
-  autoTable(doc, {
-    startY: yPos,
-    head: [["Count", "VA", "Total"]],
-    body: [
-      [`${data.generalLoad.squareFootage.toLocaleString()} ft²`, "3 VA", `${(data.generalLoad.squareFootage * 3).toLocaleString()} VA`],
-      [data.generalLoad.smallApplianceCircuits.toString(), "1,500 VA", `${(data.generalLoad.smallApplianceCircuits * 1500).toLocaleString()} VA`],
-      [data.generalLoad.laundryCircuits.toString(), "1,500 VA", `${(data.generalLoad.laundryCircuits * 1500).toLocaleString()} VA`],
-    ],
-    theme: "plain",
-    styles: { fontSize: 10 },
-  });
-
-  yPos = (doc as any).lastAutoTable.finalY + 10;
-
-  // Heating Load
-  doc.setFontSize(14);
-  doc.setFont("helvetica", "bold");
-  doc.text("Heating load", 14, yPos);
-  yPos += 5;
+  const generalLoadBody = [];
+  if (data.generalLoad.squareFootage > 0) {
+    generalLoadBody.push([`${data.generalLoad.squareFootage.toLocaleString()} ft²`, "3 VA", `${(data.generalLoad.squareFootage * 3).toLocaleString()} VA`]);
+  }
+  if (data.generalLoad.smallApplianceCircuits > 0) {
+    generalLoadBody.push([data.generalLoad.smallApplianceCircuits.toString(), "1,500 VA", `${(data.generalLoad.smallApplianceCircuits * 1500).toLocaleString()} VA`]);
+  }
+  if (data.generalLoad.laundryCircuits > 0) {
+    generalLoadBody.push([data.generalLoad.laundryCircuits.toString(), "1,500 VA", `${(data.generalLoad.laundryCircuits * 1500).toLocaleString()} VA`]);
+  }
 
   autoTable(doc, {
     startY: yPos,
     head: [["Count", "VA", "Total"]],
-    body: data.heatingLoad.heatingVA > 0 
-      ? [["1", `${data.heatingLoad.heatingVA.toLocaleString()} VA`, `${data.heatingLoad.heatingVA.toLocaleString()} VA`]]
-      : [["—", "—", "—"]],
-    theme: "plain",
+    body: generalLoadBody,
+    theme: "striped",
     styles: { fontSize: 10 },
+    headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+    alternateRowStyles: { fillColor: [250, 250, 250] },
   });
 
   yPos = (doc as any).lastAutoTable.finalY + 10;
 
-  // Cooling Load
-  doc.setFontSize(14);
-  doc.setFont("helvetica", "bold");
-  doc.text("Cooling load", 14, yPos);
-  yPos += 5;
+  // Heating Load - only show if there's a heating load
+  if (data.heatingLoad.heatingVA > 0) {
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.text("Heating load", 14, yPos);
+    yPos += 5;
 
-  autoTable(doc, {
-    startY: yPos,
-    head: [["Count", "VA", "Total"]],
-    body: data.coolingLoad.acUnits > 0
-      ? [[
-          data.coolingLoad.acUnits.toString(),
-          `${data.coolingLoad.vaPerUnit.toLocaleString()} VA`,
-          `${(data.coolingLoad.acUnits * data.coolingLoad.vaPerUnit).toLocaleString()} VA`
-        ]]
-      : [["—", "—", "—"]],
-    theme: "plain",
-    styles: { fontSize: 10 },
-  });
+    autoTable(doc, {
+      startY: yPos,
+      head: [["Count", "VA", "Total"]],
+      body: [["1", `${data.heatingLoad.heatingVA.toLocaleString()} VA`, `${data.heatingLoad.heatingVA.toLocaleString()} VA`]],
+      theme: "striped",
+      styles: { fontSize: 10 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [250, 250, 250] },
+    });
 
-  yPos = (doc as any).lastAutoTable.finalY + 10;
+    yPos = (doc as any).lastAutoTable.finalY + 10;
+  }
 
-  // Other Load
-  if (data.otherLoads.length > 0) {
+  // Cooling Load - only show if there are AC units
+  if (data.coolingLoad.acUnits > 0) {
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.text("Cooling load", 14, yPos);
+    yPos += 5;
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [["Count", "VA", "Total"]],
+      body: [[
+        data.coolingLoad.acUnits.toString(),
+        `${data.coolingLoad.vaPerUnit.toLocaleString()} VA`,
+        `${(data.coolingLoad.acUnits * data.coolingLoad.vaPerUnit).toLocaleString()} VA`
+      ]],
+      theme: "striped",
+      styles: { fontSize: 10 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [250, 250, 250] },
+    });
+
+    yPos = (doc as any).lastAutoTable.finalY + 10;
+  }
+
+  // Other Load - filter out zero-count loads
+  const activeOtherLoads = data.otherLoads.filter(load => load.count > 0);
+  if (activeOtherLoads.length > 0) {
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
     doc.text("Other load", 14, yPos);
@@ -93,13 +107,15 @@ export function generateLoadCalculationPDF(
     autoTable(doc, {
       startY: yPos,
       head: [["Count", "VA", "Total"]],
-      body: data.otherLoads.map(load => [
+      body: activeOtherLoads.map(load => [
         load.count.toString(),
         `${load.vaPerItem.toLocaleString()} VA`,
         `${(load.count * load.vaPerItem).toLocaleString()} VA`
       ]),
-      theme: "plain",
+      theme: "striped",
       styles: { fontSize: 10 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [250, 250, 250] },
     });
 
     yPos = (doc as any).lastAutoTable.finalY + 10;
@@ -121,8 +137,9 @@ export function generateLoadCalculationPDF(
       ["Calculated amperage (load / 240V)", `${result.calculatedAmperage} A`],
       ["Existing or proposed service amperage", `${result.proposedServiceAmperage} A`],
     ],
-    theme: "plain",
+    theme: "striped",
     styles: { fontSize: 10, fontStyle: "bold" },
+    alternateRowStyles: { fillColor: [250, 250, 250] },
   });
 
   // Footer
