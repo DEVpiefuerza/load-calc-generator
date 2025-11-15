@@ -1,16 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LoadCalculationData, OtherLoad } from "@/types/load-calculation";
-import { Plus, Trash2 } from "lucide-react";
+import { LoadCalculationData, COMMON_APPLIANCES, CalculationResult } from "@/types/load-calculation";
+import { FileDown, Search } from "lucide-react";
+import { calculateNECLoad } from "@/lib/nec-calculations";
+import { LiveCalculationPanel } from "./LiveCalculationPanel";
+import { useAddressLookup } from "@/hooks/useAddressLookup";
+import { generateLoadCalculationPDF } from "@/lib/pdf-generator";
 
 interface LoadCalculationFormProps {
-  onSubmit: (data: LoadCalculationData) => void;
+  onSubmit?: (data: LoadCalculationData) => void;
 }
 
 export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
+  const { lookupAddress, loading: addressLoading } = useAddressLookup();
+  const [liveResult, setLiveResult] = useState<CalculationResult | null>(null);
+  
   const [formData, setFormData] = useState<LoadCalculationData>({
     projectInfo: {
       address: "",
@@ -36,40 +43,50 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
       acUnits: 0,
       vaPerUnit: 5000,
     },
-    otherLoads: [],
+    otherLoads: COMMON_APPLIANCES.map(app => ({
+      name: app.name,
+      count: app.defaultCount,
+      vaPerItem: app.defaultVA,
+    })),
     proposedServiceAmperage: 200,
   });
 
-  const [otherLoadInput, setOtherLoadInput] = useState({
-    name: "",
-    count: 1,
-    vaPerItem: 0,
-  });
+  // Recalculate whenever form data changes
+  useEffect(() => {
+    const result = calculateNECLoad(formData);
+    setLiveResult(result);
+  }, [formData]);
 
-  const addOtherLoad = () => {
-    if (otherLoadInput.name && otherLoadInput.vaPerItem > 0) {
+  const handleAddressLookup = async () => {
+    const fullAddress = `${formData.projectInfo.address}, ${formData.projectInfo.city}, ${formData.projectInfo.state} ${formData.projectInfo.zipCode}`;
+    const data = await lookupAddress(fullAddress);
+    
+    if (data.squareFootage) {
       setFormData({
         ...formData,
-        otherLoads: [...formData.otherLoads, { ...otherLoadInput }],
+        generalLoad: {
+          ...formData.generalLoad,
+          squareFootage: data.squareFootage,
+        },
       });
-      setOtherLoadInput({ name: "", count: 1, vaPerItem: 0 });
     }
   };
 
-  const removeOtherLoad = (index: number) => {
-    setFormData({
-      ...formData,
-      otherLoads: formData.otherLoads.filter((_, i) => i !== index),
-    });
+  const updateOtherLoad = (index: number, count: number) => {
+    const newOtherLoads = [...formData.otherLoads];
+    newOtherLoads[index] = { ...newOtherLoads[index], count };
+    setFormData({ ...formData, otherLoads: newOtherLoads });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSubmit(formData);
+  const handleGeneratePDF = () => {
+    if (liveResult) {
+      generateLoadCalculationPDF(formData, liveResult);
+    }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-2 space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>Project Information</CardTitle>
@@ -230,23 +247,37 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="squareFootage">Square Footage</Label>
-            <Input
-              id="squareFootage"
-              type="number"
-              required
-              min="0"
-              value={formData.generalLoad.squareFootage || ""}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  generalLoad: {
-                    ...formData.generalLoad,
-                    squareFootage: parseInt(e.target.value) || 0,
-                  },
-                })
-              }
-            />
+              <div className="flex items-end gap-2">
+                <div className="flex-1 space-y-2">
+                  <Label htmlFor="squareFootage">Square Footage</Label>
+                  <Input
+                    id="squareFootage"
+                    type="number"
+                    required
+                    min="0"
+                    value={formData.generalLoad.squareFootage || ""}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        generalLoad: {
+                          ...formData.generalLoad,
+                          squareFootage: parseInt(e.target.value) || 0,
+                        },
+                      })
+                    }
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={handleAddressLookup}
+                  disabled={addressLoading || !formData.projectInfo.address}
+                  title="Lookup square footage from address"
+                >
+                  <Search className="h-4 w-4" />
+                </Button>
+              </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="smallApplianceCircuits">Small Appliance Circuits</Label>
@@ -360,111 +391,75 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Other Loads</CardTitle>
-          <CardDescription>Additional appliances and equipment</CardDescription>
+          <CardTitle>Other Electrical Load</CardTitle>
+          <CardDescription>Common appliances and equipment</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {formData.otherLoads.length > 0 && (
-            <div className="space-y-2">
-              {formData.otherLoads.map((load, index) => (
-                <div key={index} className="flex items-center gap-2 p-3 bg-muted rounded-lg">
-                  <div className="flex-1">
-                    <p className="font-medium">{load.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {load.count} × {load.vaPerItem.toLocaleString()} VA = {(load.count * load.vaPerItem).toLocaleString()} VA
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeOtherLoad(index)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground pb-2 border-b">
+            <div className="col-span-6"></div>
+            <div className="col-span-2 text-center">Qty.</div>
+            <div className="col-span-2 text-center">VA</div>
+            <div className="col-span-2 text-center">Total</div>
+          </div>
+          {COMMON_APPLIANCES.map((appliance, index) => {
+            const load = formData.otherLoads[index];
+            const total = load.count * load.vaPerItem;
+            
+            return (
+              <div key={appliance.name} className="grid grid-cols-12 gap-2 items-center">
+                <div className="col-span-6">
+                  <p className="text-sm font-medium">{appliance.name}</p>
+                  <p className="text-xs text-muted-foreground">{appliance.description}</p>
                 </div>
-              ))}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="loadName">Load Name</Label>
-              <Input
-                id="loadName"
-                placeholder="e.g., Range, Dryer"
-                value={otherLoadInput.name}
-                onChange={(e) =>
-                  setOtherLoadInput({ ...otherLoadInput, name: e.target.value })
-                }
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="loadCount">Count</Label>
-              <Input
-                id="loadCount"
-                type="number"
-                min="1"
-                value={otherLoadInput.count}
-                onChange={(e) =>
-                  setOtherLoadInput({
-                    ...otherLoadInput,
-                    count: parseInt(e.target.value) || 1,
-                  })
-                }
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="loadVA">VA per Item</Label>
-              <Input
-                id="loadVA"
-                type="number"
-                min="0"
-                value={otherLoadInput.vaPerItem || ""}
-                onChange={(e) =>
-                  setOtherLoadInput({
-                    ...otherLoadInput,
-                    vaPerItem: parseInt(e.target.value) || 0,
-                  })
-                }
-              />
-            </div>
-          </div>
-          <Button type="button" onClick={addOtherLoad} variant="outline" className="w-full">
-            <Plus className="h-4 w-4 mr-2" />
-            Add Load
-          </Button>
+                <div className="col-span-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    value={load.count}
+                    onChange={(e) => updateOtherLoad(index, parseInt(e.target.value) || 0)}
+                    className="h-9 text-center"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <Input
+                    type="number"
+                    value={load.vaPerItem}
+                    readOnly
+                    className="h-9 text-center bg-muted"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <div className="h-9 flex items-center justify-center bg-muted rounded-md text-sm font-medium">
+                    {total.toLocaleString()}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Service Amperage</CardTitle>
-          <CardDescription>Proposed or existing service rating</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            <Label htmlFor="proposedServiceAmperage">Proposed Service Amperage</Label>
-            <Input
-              id="proposedServiceAmperage"
-              type="number"
-              required
-              min="0"
-              value={formData.proposedServiceAmperage}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  proposedServiceAmperage: parseInt(e.target.value) || 0,
-                })
-              }
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Button type="submit" className="w-full" size="lg">
-        Calculate Load
+      <Button 
+        onClick={handleGeneratePDF} 
+        className="w-full" 
+        size="lg"
+        disabled={!liveResult}
+      >
+        <FileDown className="h-5 w-5 mr-2" />
+        Generate PDF
       </Button>
-    </form>
+      </div>
+
+      <div className="lg:col-span-1">
+        {liveResult && (
+          <LiveCalculationPanel
+            result={liveResult}
+            onProposedServiceChange={(value) =>
+              setFormData({ ...formData, proposedServiceAmperage: value })
+            }
+          />
+        )}
+      </div>
+    </div>
   );
 }
