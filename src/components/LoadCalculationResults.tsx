@@ -95,17 +95,26 @@ export function LoadCalculationResults({ data, result, onBack }: LoadCalculation
             <table className="w-full">
               <thead>
                 <tr className="border-b">
+                  <th className="text-left py-2">Item</th>
                   <th className="text-left py-2">Count</th>
                   <th className="text-left py-2">VA</th>
                   <th className="text-left py-2">Total</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b">
-                  <td className="py-2">{data.heatingLoad.heatingVA > 0 ? "1" : "—"}</td>
-                  <td className="py-2">{data.heatingLoad.heatingVA > 0 ? `${data.heatingLoad.heatingVA.toLocaleString()} VA` : "—"}</td>
-                  <td className="py-2">{data.heatingLoad.heatingVA > 0 ? `${data.heatingLoad.heatingVA.toLocaleString()} VA` : "—"}</td>
-                </tr>
+                {data.heatingLoads.filter(load => load.count > 0).map((load, index) => (
+                  <tr key={index} className="border-b">
+                    <td className="py-2">{load.name}</td>
+                    <td className="py-2">{load.count}</td>
+                    <td className="py-2">{load.vaPerItem.toLocaleString()} VA</td>
+                    <td className="py-2">{(load.count * load.vaPerItem).toLocaleString()} VA</td>
+                  </tr>
+                ))}
+                {data.heatingLoads.filter(load => load.count > 0).length === 0 && (
+                  <tr className="border-b">
+                    <td className="py-2" colSpan={4}>—</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -121,17 +130,26 @@ export function LoadCalculationResults({ data, result, onBack }: LoadCalculation
             <table className="w-full">
               <thead>
                 <tr className="border-b">
+                  <th className="text-left py-2">Item</th>
                   <th className="text-left py-2">Count</th>
                   <th className="text-left py-2">VA</th>
                   <th className="text-left py-2">Total</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b">
-                  <td className="py-2">{data.coolingLoad.acUnits > 0 ? data.coolingLoad.acUnits : "—"}</td>
-                  <td className="py-2">{data.coolingLoad.acUnits > 0 ? `${data.coolingLoad.vaPerUnit.toLocaleString()} VA` : "—"}</td>
-                  <td className="py-2">{data.coolingLoad.acUnits > 0 ? `${(data.coolingLoad.acUnits * data.coolingLoad.vaPerUnit).toLocaleString()} VA` : "—"}</td>
-                </tr>
+                {data.coolingLoads.filter(load => load.count > 0).map((load, index) => (
+                  <tr key={index} className="border-b">
+                    <td className="py-2">{load.name}</td>
+                    <td className="py-2">{load.count}</td>
+                    <td className="py-2">{load.vaPerItem.toLocaleString()} VA</td>
+                    <td className="py-2">{(load.count * load.vaPerItem).toLocaleString()} VA</td>
+                  </tr>
+                ))}
+                {data.coolingLoads.filter(load => load.count > 0).length === 0 && (
+                  <tr className="border-b">
+                    <td className="py-2" colSpan={4}>—</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

@@ -52,8 +52,9 @@ export function generateLoadCalculationPDF(
 
   yPos = (doc as any).lastAutoTable.finalY + 10;
 
-  // Heating Load - only show if there's a heating load
-  if (data.heatingLoad.heatingVA > 0) {
+  // Heating Load - filter out zero-count loads
+  const activeHeatingLoads = data.heatingLoads.filter(load => load.count > 0);
+  if (activeHeatingLoads.length > 0) {
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
     doc.text("Heating load", 14, yPos);
@@ -62,7 +63,11 @@ export function generateLoadCalculationPDF(
     autoTable(doc, {
       startY: yPos,
       head: [["Count", "VA", "Total"]],
-      body: [["1", `${data.heatingLoad.heatingVA.toLocaleString()} VA`, `${data.heatingLoad.heatingVA.toLocaleString()} VA`]],
+      body: activeHeatingLoads.map(load => [
+        load.count.toString(),
+        `${load.vaPerItem.toLocaleString()} VA`,
+        `${(load.count * load.vaPerItem).toLocaleString()} VA`
+      ]),
       theme: "striped",
       styles: { fontSize: 10 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
@@ -72,8 +77,9 @@ export function generateLoadCalculationPDF(
     yPos = (doc as any).lastAutoTable.finalY + 10;
   }
 
-  // Cooling Load - only show if there are AC units
-  if (data.coolingLoad.acUnits > 0) {
+  // Cooling Load - filter out zero-count loads
+  const activeCoolingLoads = data.coolingLoads.filter(load => load.count > 0);
+  if (activeCoolingLoads.length > 0) {
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
     doc.text("Cooling load", 14, yPos);
@@ -82,11 +88,11 @@ export function generateLoadCalculationPDF(
     autoTable(doc, {
       startY: yPos,
       head: [["Count", "VA", "Total"]],
-      body: [[
-        data.coolingLoad.acUnits.toString(),
-        `${data.coolingLoad.vaPerUnit.toLocaleString()} VA`,
-        `${(data.coolingLoad.acUnits * data.coolingLoad.vaPerUnit).toLocaleString()} VA`
-      ]],
+      body: activeCoolingLoads.map(load => [
+        load.count.toString(),
+        `${load.vaPerItem.toLocaleString()} VA`,
+        `${(load.count * load.vaPerItem).toLocaleString()} VA`
+      ]),
       theme: "striped",
       styles: { fontSize: 10 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },

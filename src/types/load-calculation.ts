@@ -4,13 +4,12 @@ export interface GeneralLoad {
   laundryCircuits: number;
 }
 
-export interface HeatingLoad {
-  heatingVA: number;
-}
-
-export interface CoolingLoad {
-  acUnits: number;
-  vaPerUnit: number;
+export interface HVACLoad {
+  name: string;
+  count: number;
+  vaPerItem: number;
+  voltage?: number;
+  isCustom?: boolean;
 }
 
 export interface ApplianceSpec {
@@ -46,8 +45,8 @@ export interface ProjectInfo {
 export interface LoadCalculationData {
   projectInfo: ProjectInfo;
   generalLoad: GeneralLoad;
-  heatingLoad: HeatingLoad;
-  coolingLoad: CoolingLoad;
+  heatingLoads: HVACLoad[];
+  coolingLoads: HVACLoad[];
   otherLoads: OtherLoad[];
   proposedServiceAmperage: number;
 }
@@ -64,6 +63,18 @@ export interface CalculationResult {
   calculatedAmperage: number;
   proposedServiceAmperage: number;
 }
+
+// Common heating options
+export const COMMON_HEATING: ApplianceSpec[] = [
+  { name: "Electric space heater", description: "1,500 W (12.5A at 120V)", defaultVA: 1500, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Heat pump / Furnace", description: "6,000 W (25A at 240V)", defaultVA: 6000, defaultCount: 0, defaultVoltage: 240 },
+];
+
+// Common cooling options
+export const COMMON_COOLING: ApplianceSpec[] = [
+  { name: "Central A/C", description: "5,000 W (20.8A at 240V)", defaultVA: 5000, defaultCount: 0, defaultVoltage: 240 },
+  { name: "Mini Split", description: "3,000 W (12.5A at 240V)", defaultVA: 3000, defaultCount: 0, defaultVoltage: 240 },
+];
 
 // Common appliances with their specifications
 export const COMMON_APPLIANCES: ApplianceSpec[] = [
