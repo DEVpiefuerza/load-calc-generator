@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { LoadCalculationData, COMMON_APPLIANCES, COMMON_HEATING, COMMON_COOLING, CalculationResult } from "@/types/load-calculation";
 import { FileDown } from "lucide-react";
 import { calculateNECLoad } from "@/lib/nec-calculations";
@@ -15,6 +16,7 @@ interface LoadCalculationFormProps {
 
 export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
   const [liveResult, setLiveResult] = useState<CalculationResult | null>(null);
+  const [usePrefill, setUsePrefill] = useState(false);
   
   const [formData, setFormData] = useState<LoadCalculationData>({
     projectInfo: {
@@ -155,6 +157,23 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
     setFormData({ ...formData, otherLoads: newOtherLoads });
   };
 
+  const handlePrefillToggle = (checked: boolean) => {
+    setUsePrefill(checked);
+    if (checked) {
+      setFormData(prev => ({
+        ...prev,
+        projectInfo: {
+          ...prev.projectInfo,
+          preparedBy: "Joseph Salazar",
+          company: "PIE Fuerza Corp",
+          license: "1066163",
+          phone: "(559) 797-6935",
+          email: "joseph@piefuerza.com",
+        }
+      }));
+    }
+  };
+
   const handleGeneratePDF = () => {
     if (liveResult) {
       generateLoadCalculationPDF(formData, liveResult);
@@ -166,7 +185,19 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
       <div className="lg:col-span-2 space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Project Information</CardTitle>
+          <CardTitle className="flex items-center justify-between">
+            <span>Project Information</span>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="prefill"
+                checked={usePrefill}
+                onCheckedChange={handlePrefillToggle}
+              />
+              <Label htmlFor="prefill" className="text-sm font-normal cursor-pointer">
+                PreFill last listed info?
+              </Label>
+            </div>
+          </CardTitle>
           <CardDescription>Enter the project and contractor details</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
