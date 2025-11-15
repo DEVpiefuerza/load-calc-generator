@@ -19,7 +19,7 @@ export function generateLoadCalculationPDF(
   doc.text("Load calculation for:", pageWidth - 14, 20, { align: "right" });
   doc.text(data.projectInfo.address, pageWidth - 14, 25, { align: "right" });
   doc.text(`${data.projectInfo.city} ${data.projectInfo.state}, ${data.projectInfo.zipCode}`, pageWidth - 14, 30, { align: "right" });
-  doc.text(`Job #: ${data.projectInfo.jobNumber}`, pageWidth - 14, 35, { align: "right" });
+  doc.text(`Reference / Permit #: ${data.projectInfo.jobNumber}`, pageWidth - 14, 35, { align: "right" });
 
   let yPos = 50;
 
@@ -31,18 +31,18 @@ export function generateLoadCalculationPDF(
 
   const generalLoadBody = [];
   if (data.generalLoad.squareFootage > 0) {
-    generalLoadBody.push([`${data.generalLoad.squareFootage.toLocaleString()} ft²`, "3 VA", `${(data.generalLoad.squareFootage * 3).toLocaleString()} VA`]);
+    generalLoadBody.push(["General lighting and receptacles", `${data.generalLoad.squareFootage.toLocaleString()} ft²`, "3 VA", `${(data.generalLoad.squareFootage * 3).toLocaleString()} VA`]);
   }
   if (data.generalLoad.smallApplianceCircuits > 0) {
-    generalLoadBody.push([data.generalLoad.smallApplianceCircuits.toString(), "1,500 VA", `${(data.generalLoad.smallApplianceCircuits * 1500).toLocaleString()} VA`]);
+    generalLoadBody.push(["Small appliance circuits", data.generalLoad.smallApplianceCircuits.toString(), "1,500 VA", `${(data.generalLoad.smallApplianceCircuits * 1500).toLocaleString()} VA`]);
   }
   if (data.generalLoad.laundryCircuits > 0) {
-    generalLoadBody.push([data.generalLoad.laundryCircuits.toString(), "1,500 VA", `${(data.generalLoad.laundryCircuits * 1500).toLocaleString()} VA`]);
+    generalLoadBody.push(["Laundry circuits", data.generalLoad.laundryCircuits.toString(), "1,500 VA", `${(data.generalLoad.laundryCircuits * 1500).toLocaleString()} VA`]);
   }
 
   autoTable(doc, {
     startY: yPos,
-    head: [["Count", "VA", "Total"]],
+    head: [["Description", "Count", "VA", "Total"]],
     body: generalLoadBody,
     theme: "striped",
     styles: { fontSize: 10 },
@@ -62,8 +62,9 @@ export function generateLoadCalculationPDF(
 
     autoTable(doc, {
       startY: yPos,
-      head: [["Count", "VA", "Total"]],
+      head: [["Description", "Count", "VA", "Total"]],
       body: activeHeatingLoads.map(load => [
+        load.name,
         load.count.toString(),
         `${load.vaPerItem.toLocaleString()} VA`,
         `${(load.count * load.vaPerItem).toLocaleString()} VA`
@@ -87,8 +88,9 @@ export function generateLoadCalculationPDF(
 
     autoTable(doc, {
       startY: yPos,
-      head: [["Count", "VA", "Total"]],
+      head: [["Description", "Count", "VA", "Total"]],
       body: activeCoolingLoads.map(load => [
+        load.name,
         load.count.toString(),
         `${load.vaPerItem.toLocaleString()} VA`,
         `${(load.count * load.vaPerItem).toLocaleString()} VA`
@@ -112,8 +114,9 @@ export function generateLoadCalculationPDF(
 
     autoTable(doc, {
       startY: yPos,
-      head: [["Count", "VA", "Total"]],
+      head: [["Description", "Count", "VA", "Total"]],
       body: activeOtherLoads.map(load => [
+        load.name,
         load.count.toString(),
         `${load.vaPerItem.toLocaleString()} VA`,
         `${(load.count * load.vaPerItem).toLocaleString()} VA`
