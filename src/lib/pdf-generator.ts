@@ -177,9 +177,9 @@ export function generateLoadCalculationPDF(
   autoTable(doc, {
     startY: yPos,
     body: [
-      ["First 8,000 VA at 100%", `${result.first8000VA.toLocaleString()} VA`],
-      ["Remaining load at 40%", `${result.remainingLoad.toLocaleString()} VA`],
-      ["HVAC load", `${result.hvacLoad.toLocaleString()} VA`],
+      ["First 8,000 VA at 100% (per NEC 220.82(B)(1))", `${result.first8000VA.toLocaleString()} VA`],
+      ["Remaining load at 40% (per NEC 220.82(B)(1))", `${result.remainingLoad.toLocaleString()} VA`],
+      ["HVAC load (per NEC 220.82(C))", `${result.hvacLoad.toLocaleString()} VA`],
       ["Total calculated load for single dwelling unit", `${result.totalCalculatedLoad.toLocaleString()} VA`],
       ["Calculated amperage (load / 240V)", `${result.calculatedAmperage} A`],
       ["Existing or proposed service amperage", `${result.proposedServiceAmperage} A`],
