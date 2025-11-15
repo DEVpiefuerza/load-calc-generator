@@ -302,43 +302,47 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
                 </Button>
               </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="smallApplianceCircuits">Small Appliance Circuits</Label>
-            <Input
-              id="smallApplianceCircuits"
-              type="number"
-              required
-              min="0"
-              value={formData.generalLoad.smallApplianceCircuits}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  generalLoad: {
-                    ...formData.generalLoad,
-                    smallApplianceCircuits: parseInt(e.target.value) || 0,
-                  },
-                })
-              }
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="laundryCircuits">Laundry Circuits</Label>
-            <Input
-              id="laundryCircuits"
-              type="number"
-              required
-              min="0"
-              value={formData.generalLoad.laundryCircuits}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  generalLoad: {
-                    ...formData.generalLoad,
-                    laundryCircuits: parseInt(e.target.value) || 0,
-                  },
-                })
-              }
-            />
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="smallApplianceCircuits">Small Appliance Circuits</Label>
+              <Input
+                id="smallApplianceCircuits"
+                type="number"
+                required
+                min="0"
+                className="w-20"
+                value={formData.generalLoad.smallApplianceCircuits}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    generalLoad: {
+                      ...formData.generalLoad,
+                      smallApplianceCircuits: parseInt(e.target.value) || 0,
+                    },
+                  })
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="laundryCircuits">Laundry Circuits</Label>
+              <Input
+                id="laundryCircuits"
+                type="number"
+                required
+                min="0"
+                className="w-20"
+                value={formData.generalLoad.laundryCircuits}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    generalLoad: {
+                      ...formData.generalLoad,
+                      laundryCircuits: parseInt(e.target.value) || 0,
+                    },
+                  })
+                }
+              />
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -419,23 +423,21 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground pb-2 border-b">
-            <div className="col-span-5"></div>
+            <div className="col-span-4"></div>
             <div className="col-span-2 text-center">Qty.</div>
             <div className="col-span-2 text-center">VA</div>
-            <div className="col-span-1 text-center">V</div>
+            <div className="col-span-2 text-center">V</div>
             <div className="col-span-2 text-center">Total</div>
           </div>
           {formData.otherLoads.map((load, index) => {
             const appliance = COMMON_APPLIANCES[index];
             const total = load.count * load.vaPerItem;
             const amps = load.voltage ? (load.vaPerItem / load.voltage).toFixed(1) : 0;
-            const description = load.isCustom 
-              ? `${load.vaPerItem} W (${amps}A at ${load.voltage}V)`
-              : `${appliance?.description} (${amps}A at ${load.voltage}V)`;
+            const description = `${load.vaPerItem} VA (${amps}A at ${load.voltage}V)`;
             
             return (
               <div key={`${load.name}-${index}`} className="grid grid-cols-12 gap-2 items-center">
-                <div className="col-span-5">
+                <div className="col-span-4">
                   {load.isCustom ? (
                     <Input
                       value={load.name}
@@ -466,7 +468,7 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
                     className="h-9 text-center"
                   />
                 </div>
-                <div className="col-span-1">
+                <div className="col-span-2">
                   {appliance?.hasVoltageOption || load.isCustom ? (
                     <select
                       value={load.voltage}
