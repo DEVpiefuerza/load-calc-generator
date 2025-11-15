@@ -4,10 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadCalculationData, COMMON_APPLIANCES, COMMON_HEATING, COMMON_COOLING, CalculationResult } from "@/types/load-calculation";
-import { FileDown, Search } from "lucide-react";
+import { FileDown } from "lucide-react";
 import { calculateNECLoad } from "@/lib/nec-calculations";
 import { LiveCalculationPanel } from "./LiveCalculationPanel";
-import { useAddressLookup } from "@/hooks/useAddressLookup";
 import { generateLoadCalculationPDF } from "@/lib/pdf-generator";
 
 interface LoadCalculationFormProps {
@@ -15,7 +14,6 @@ interface LoadCalculationFormProps {
 }
 
 export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
-  const { lookupAddress, loading: addressLoading } = useAddressLookup();
   const [liveResult, setLiveResult] = useState<CalculationResult | null>(null);
   
   const [formData, setFormData] = useState<LoadCalculationData>({
@@ -66,19 +64,14 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
     setLiveResult(result);
   }, [formData]);
 
-  const handleAddressLookup = async () => {
-    const fullAddress = `${formData.projectInfo.address}, ${formData.projectInfo.city}, ${formData.projectInfo.state} ${formData.projectInfo.zipCode}`;
-    const data = await lookupAddress(fullAddress);
-    
-    if (data.squareFootage) {
-      setFormData({
-        ...formData,
-        generalLoad: {
-          ...formData.generalLoad,
-          squareFootage: data.squareFootage,
-        },
-      });
-    }
+  const updateGeneralLoad = (field: 'squareFootage' | 'smallApplianceCircuits' | 'laundryCircuits', value: number) => {
+    setFormData({
+      ...formData,
+      generalLoad: {
+        ...formData.generalLoad,
+        [field]: value,
+      },
+    });
   };
 
   const updateHeatingLoad = (index: number, field: string, value: number) => {
@@ -330,80 +323,105 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
           <CardTitle>General Load (NEC 220.82)</CardTitle>
           <CardDescription>Living space and standard circuits</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-              <div className="flex items-end gap-2">
-                <div className="flex-1 space-y-2">
-                  <Label htmlFor="squareFootage">Square Footage</Label>
-                  <Input
-                    id="squareFootage"
-                    type="number"
-                    required
-                    min="0"
-                    value={formData.generalLoad.squareFootage || ""}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        generalLoad: {
-                          ...formData.generalLoad,
-                          squareFootage: parseInt(e.target.value) || 0,
-                        },
-                      })
-                    }
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={handleAddressLookup}
-                  disabled={addressLoading || !formData.projectInfo.address}
-                  title="Lookup square footage from address"
-                >
-                  <Search className="h-4 w-4" />
-                </Button>
-              </div>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground pb-2 border-b">
+            <div className="col-span-4"></div>
+            <div className="col-span-2 text-center">Qty.</div>
+            <div className="col-span-3 text-center">VA</div>
+            <div className="col-span-3 text-center">Total</div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="smallApplianceCircuits">Small Appliance Circuits</Label>
+
+          {/* Structure / Square Footage */}
+          <div className="grid grid-cols-12 gap-2 items-center">
+            <div className="col-span-4">
+              <p className="text-sm font-medium">Structure</p>
+              <p className="text-xs text-muted-foreground">3 VA per ft²</p>
+            </div>
+            <div className="col-span-2">
+              <div className="relative">
+                <Input
+                  type="number"
+                  min="0"
+                  value={formData.generalLoad.squareFootage || ""}
+                  onChange={(e) => updateGeneralLoad('squareFootage', parseInt(e.target.value) || 0)}
+                  className="h-9 text-center pr-10"
+                />
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">ft²</span>
+              </div>
+            </div>
+            <div className="col-span-3 flex items-center justify-center">
+              <span className="text-sm">3</span>
+            </div>
+            <div className="col-span-3 flex items-center justify-center">
               <Input
-                id="smallApplianceCircuits"
-                type="number"
-                required
-                min="0"
-                className="w-20"
-                value={formData.generalLoad.smallApplianceCircuits}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    generalLoad: {
-                      ...formData.generalLoad,
-                      smallApplianceCircuits: parseInt(e.target.value) || 0,
-                    },
-                  })
-                }
+                value={(formData.generalLoad.squareFootage * 3).toLocaleString()}
+                readOnly
+                className="h-9 text-center bg-muted"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="laundryCircuits">Laundry Circuits</Label>
+          </div>
+
+          {/* Small Appliance Circuits */}
+          <div className="grid grid-cols-12 gap-2 items-center">
+            <div className="col-span-4">
+              <p className="text-sm font-medium">Small appliance circuits</p>
+              <p className="text-xs text-muted-foreground">1,500 VA each</p>
+            </div>
+            <div className="col-span-2">
               <Input
-                id="laundryCircuits"
                 type="number"
-                required
                 min="0"
-                className="w-20"
-                value={formData.generalLoad.laundryCircuits}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    generalLoad: {
-                      ...formData.generalLoad,
-                      laundryCircuits: parseInt(e.target.value) || 0,
-                    },
-                  })
-                }
+                value={formData.generalLoad.smallApplianceCircuits}
+                onChange={(e) => updateGeneralLoad('smallApplianceCircuits', parseInt(e.target.value) || 0)}
+                className="h-9 text-center"
               />
+            </div>
+            <div className="col-span-3 flex items-center justify-center">
+              <span className="text-sm">1,500</span>
+            </div>
+            <div className="col-span-3 flex items-center justify-center">
+              <Input
+                value={(formData.generalLoad.smallApplianceCircuits * 1500).toLocaleString()}
+                readOnly
+                className="h-9 text-center bg-muted"
+              />
+            </div>
+          </div>
+
+          {/* Laundry Circuits */}
+          <div className="grid grid-cols-12 gap-2 items-center">
+            <div className="col-span-4">
+              <p className="text-sm font-medium">Laundry circuits</p>
+              <p className="text-xs text-muted-foreground">1,500 VA each</p>
+            </div>
+            <div className="col-span-2">
+              <Input
+                type="number"
+                min="0"
+                value={formData.generalLoad.laundryCircuits}
+                onChange={(e) => updateGeneralLoad('laundryCircuits', parseInt(e.target.value) || 0)}
+                className="h-9 text-center"
+              />
+            </div>
+            <div className="col-span-3 flex items-center justify-center">
+              <span className="text-sm">1,500</span>
+            </div>
+            <div className="col-span-3 flex items-center justify-center">
+              <Input
+                value={(formData.generalLoad.laundryCircuits * 1500).toLocaleString()}
+                readOnly
+                className="h-9 text-center bg-muted"
+              />
+            </div>
+          </div>
+
+          {/* General Load Total */}
+          <div className="grid grid-cols-12 gap-2 items-center pt-2 border-t">
+            <div className="col-span-9 text-right">
+              <span className="text-sm font-bold text-muted-foreground">Total:</span>
+            </div>
+            <div className="col-span-3 flex items-center justify-center">
+              <span className="text-sm font-bold">{liveResult?.generalLoadTotal.toLocaleString() || 0} VA</span>
             </div>
           </div>
         </CardContent>
@@ -496,6 +514,17 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
               </div>
             );
           })}
+          
+          {/* Heating Load Total */}
+          <div className="grid grid-cols-12 gap-2 items-center pt-2 border-t">
+            <div className="col-span-10 text-right">
+              <span className="text-sm font-bold text-muted-foreground">Total:</span>
+            </div>
+            <div className="col-span-2 flex items-center justify-center">
+              <span className="text-sm font-bold">{liveResult?.heatingLoadTotal.toLocaleString() || 0} VA</span>
+            </div>
+          </div>
+          
           <Button
             type="button"
             variant="outline"
@@ -595,6 +624,17 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
               </div>
             );
           })}
+          
+          {/* Cooling Load Total */}
+          <div className="grid grid-cols-12 gap-2 items-center pt-2 border-t">
+            <div className="col-span-10 text-right">
+              <span className="text-sm font-bold text-muted-foreground">Total:</span>
+            </div>
+            <div className="col-span-2 flex items-center justify-center">
+              <span className="text-sm font-bold">{liveResult?.coolingLoadTotal.toLocaleString() || 0} VA</span>
+            </div>
+          </div>
+          
           <Button
             type="button"
             variant="outline"
@@ -694,6 +734,17 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
               </div>
             );
           })}
+          
+          {/* Other Load Total */}
+          <div className="grid grid-cols-12 gap-2 items-center pt-2 border-t">
+            <div className="col-span-10 text-right">
+              <span className="text-sm font-bold text-muted-foreground">Total:</span>
+            </div>
+            <div className="col-span-2 flex items-center justify-center">
+              <span className="text-sm font-bold">{liveResult?.otherLoadTotal.toLocaleString() || 0} VA</span>
+            </div>
+          </div>
+          
           <Button
             type="button"
             variant="outline"
