@@ -47,6 +47,8 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
       name: app.name,
       count: app.defaultCount,
       vaPerItem: app.defaultVA,
+      voltage: app.defaultVoltage,
+      isCustom: false,
     })),
     proposedServiceAmperage: 200,
   });
@@ -72,9 +74,30 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
     }
   };
 
-  const updateOtherLoad = (index: number, count: number) => {
+  const updateOtherLoad = (index: number, field: string, value: number) => {
     const newOtherLoads = [...formData.otherLoads];
-    newOtherLoads[index] = { ...newOtherLoads[index], count };
+    newOtherLoads[index] = { ...newOtherLoads[index], [field]: value };
+    setFormData({ ...formData, otherLoads: newOtherLoads });
+  };
+
+  const addCustomLoad = () => {
+    setFormData({
+      ...formData,
+      otherLoads: [
+        ...formData.otherLoads,
+        { name: "Custom Load", count: 1, vaPerItem: 0, voltage: 120, isCustom: true },
+      ],
+    });
+  };
+
+  const removeCustomLoad = (index: number) => {
+    const newOtherLoads = formData.otherLoads.filter((_, i) => i !== index);
+    setFormData({ ...formData, otherLoads: newOtherLoads });
+  };
+
+  const updateCustomLoadName = (index: number, name: string) => {
+    const newOtherLoads = [...formData.otherLoads];
+    newOtherLoads[index] = { ...newOtherLoads[index], name };
     setFormData({ ...formData, otherLoads: newOtherLoads });
   };
 
@@ -396,46 +419,96 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground pb-2 border-b">
-            <div className="col-span-6"></div>
+            <div className="col-span-5"></div>
             <div className="col-span-2 text-center">Qty.</div>
             <div className="col-span-2 text-center">VA</div>
+            <div className="col-span-1 text-center">V</div>
             <div className="col-span-2 text-center">Total</div>
           </div>
-          {COMMON_APPLIANCES.map((appliance, index) => {
-            const load = formData.otherLoads[index];
+          {formData.otherLoads.map((load, index) => {
+            const appliance = COMMON_APPLIANCES[index];
             const total = load.count * load.vaPerItem;
+            const amps = load.voltage ? (load.vaPerItem / load.voltage).toFixed(1) : 0;
+            const description = load.isCustom 
+              ? `${load.vaPerItem} W (${amps}A at ${load.voltage}V)`
+              : `${appliance?.description} (${amps}A at ${load.voltage}V)`;
             
             return (
-              <div key={appliance.name} className="grid grid-cols-12 gap-2 items-center">
-                <div className="col-span-6">
-                  <p className="text-sm font-medium">{appliance.name}</p>
-                  <p className="text-xs text-muted-foreground">{appliance.description}</p>
+              <div key={`${load.name}-${index}`} className="grid grid-cols-12 gap-2 items-center">
+                <div className="col-span-5">
+                  {load.isCustom ? (
+                    <Input
+                      value={load.name}
+                      onChange={(e) => updateCustomLoadName(index, e.target.value)}
+                      className="h-8 text-sm font-medium mb-1"
+                      placeholder="Custom load name"
+                    />
+                  ) : (
+                    <p className="text-sm font-medium">{load.name}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">{description}</p>
                 </div>
                 <div className="col-span-2">
                   <Input
                     type="number"
                     min="0"
                     value={load.count}
-                    onChange={(e) => updateOtherLoad(index, parseInt(e.target.value) || 0)}
+                    onChange={(e) => updateOtherLoad(index, 'count', parseInt(e.target.value) || 0)}
                     className="h-9 text-center"
                   />
                 </div>
                 <div className="col-span-2">
                   <Input
                     type="number"
+                    min="0"
                     value={load.vaPerItem}
-                    readOnly
-                    className="h-9 text-center bg-muted"
+                    onChange={(e) => updateOtherLoad(index, 'vaPerItem', parseInt(e.target.value) || 0)}
+                    className="h-9 text-center"
                   />
                 </div>
-                <div className="col-span-2">
-                  <div className="h-9 flex items-center justify-center bg-muted rounded-md text-sm font-medium">
+                <div className="col-span-1">
+                  {appliance?.hasVoltageOption || load.isCustom ? (
+                    <select
+                      value={load.voltage}
+                      onChange={(e) => updateOtherLoad(index, 'voltage', parseInt(e.target.value))}
+                      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                    >
+                      <option value={120}>120</option>
+                      <option value={240}>240</option>
+                    </select>
+                  ) : (
+                    <div className="h-9 flex items-center justify-center text-sm text-muted-foreground">
+                      {load.voltage}
+                    </div>
+                  )}
+                </div>
+                <div className="col-span-2 flex items-center gap-2">
+                  <div className="flex-1 h-9 flex items-center justify-center bg-muted rounded-md text-sm font-medium">
                     {total.toLocaleString()}
                   </div>
+                  {load.isCustom && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9"
+                      onClick={() => removeCustomLoad(index)}
+                    >
+                      ×
+                    </Button>
+                  )}
                 </div>
               </div>
             );
           })}
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={addCustomLoad}
+          >
+            + Add Custom Load
+          </Button>
         </CardContent>
       </Card>
 

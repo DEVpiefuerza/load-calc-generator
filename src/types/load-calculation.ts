@@ -18,12 +18,16 @@ export interface ApplianceSpec {
   description: string;
   defaultVA: number;
   defaultCount: number;
+  hasVoltageOption?: boolean;
+  defaultVoltage?: number;
 }
 
 export interface OtherLoad {
   name: string;
   count: number;
   vaPerItem: number;
+  voltage?: number;
+  isCustom?: boolean;
 }
 
 export interface ProjectInfo {
@@ -63,20 +67,25 @@ export interface CalculationResult {
 
 // Common appliances with their specifications
 export const COMMON_APPLIANCES: ApplianceSpec[] = [
-  { name: "Bath / laundry fan", description: "50 W (0.4A at 120V)", defaultVA: 50, defaultCount: 0 },
-  { name: "Cooktop (Electric)", description: "8,000 W (33.3A at 240V)", defaultVA: 8000, defaultCount: 0 },
-  { name: "Cooktop (Gas)", description: "600 W (5A at 120V)", defaultVA: 600, defaultCount: 0 },
-  { name: "Dishwasher", description: "1,200 W (10A at 120V)", defaultVA: 1200, defaultCount: 0 },
-  { name: "Disposal", description: "600 W (5A at 120V), < 0.75hp", defaultVA: 600, defaultCount: 0 },
-  { name: "Dryer", description: "5,000 W (20.8A at 240V)", defaultVA: 5000, defaultCount: 0 },
-  { name: "Garage door opener", description: "300 W (2.5A at 120V), < 0.5hp", defaultVA: 300, defaultCount: 0 },
-  { name: "Microwave", description: "900 W (7.5A at 120V)", defaultVA: 900, defaultCount: 0 },
-  { name: "Pool pump", description: "1,800 W (15A at 120V), < 2.5hp", defaultVA: 1800, defaultCount: 0 },
-  { name: "Range / Oven (Electric)", description: "8,000 W (33.3A at 240V)", defaultVA: 8000, defaultCount: 0 },
-  { name: "Range / Oven (Gas)", description: "600 W (5A at 120V)", defaultVA: 600, defaultCount: 0 },
-  { name: "Range hood", description: "300 W (2.5A at 120V)", defaultVA: 300, defaultCount: 0 },
-  { name: "Refrigerator", description: "900 W (7.5A at 120V)", defaultVA: 900, defaultCount: 0 },
-  { name: "Spa/hot tub", description: "7,000 W (29.2A at 240V)", defaultVA: 7000, defaultCount: 0 },
-  { name: "Sump pump", description: "200 W (1.7A at 120V) ~ 1/4 hp", defaultVA: 200, defaultCount: 0 },
-  { name: "Wall oven (Electric)", description: "4,000 W (16.7A at 240V)", defaultVA: 4000, defaultCount: 0 },
+  { name: "Bath / laundry fan", description: "50 W", defaultVA: 50, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Cooktop (Electric)", description: "8,000 W", defaultVA: 8000, defaultCount: 0, defaultVoltage: 240 },
+  { name: "Cooktop (Gas)", description: "600 W", defaultVA: 600, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Deep freezer", description: "700 W", defaultVA: 700, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Dishwasher", description: "1,200 W", defaultVA: 1200, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Disposal", description: "600 W, < 0.75hp", defaultVA: 600, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Dryer", description: "5,000 W", defaultVA: 5000, defaultCount: 0, defaultVoltage: 240 },
+  { name: "Electric water heater", description: "7,600 W", defaultVA: 7600, defaultCount: 0, hasVoltageOption: true, defaultVoltage: 240 },
+  { name: "Garage door opener", description: "300 W, < 0.5hp", defaultVA: 300, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Microwave", description: "900 W", defaultVA: 900, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Pool heater", description: "11,000 W", defaultVA: 11000, defaultCount: 0, defaultVoltage: 240 },
+  { name: "Pool pump", description: "1,800 W, < 2.5hp", defaultVA: 1800, defaultCount: 0, hasVoltageOption: true, defaultVoltage: 120 },
+  { name: "Range / Oven (Electric)", description: "8,000 W", defaultVA: 8000, defaultCount: 0, defaultVoltage: 240 },
+  { name: "Range / Oven (Gas)", description: "600 W", defaultVA: 600, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Range hood", description: "300 W", defaultVA: 300, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Refrigerator", description: "900 W", defaultVA: 900, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Refrigerator (additional)", description: "900 W", defaultVA: 900, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Sauna", description: "6,000 W", defaultVA: 6000, defaultCount: 0, defaultVoltage: 240 },
+  { name: "Spa/hot tub", description: "7,000 W", defaultVA: 7000, defaultCount: 0, defaultVoltage: 240 },
+  { name: "Sump pump", description: "200 W, ~ 1/4 hp", defaultVA: 200, defaultCount: 0, defaultVoltage: 120 },
+  { name: "Wall oven (Electric)", description: "4,000 W", defaultVA: 4000, defaultCount: 0, defaultVoltage: 240 },
 ];
