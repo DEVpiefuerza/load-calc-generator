@@ -26,6 +26,12 @@ export function calculateNECLoad(data: LoadCalculationData): CalculationResult {
     0
   );
 
+  // EVSE Loads - calculated at 100% per NEC 625.42
+  const evseLoadTotal = data.evseLoads.reduce(
+    (sum, load) => sum + (load.count * load.vaPerItem), 
+    0
+  );
+
   // NEC 220.82 Standard Calculation for Dwelling Unit
   const totalGeneralAndOther = generalLoadTotal + otherLoadTotal;
   
@@ -40,8 +46,8 @@ export function calculateNECLoad(data: LoadCalculationData): CalculationResult {
   // HVAC load (use larger of heating or cooling)
   const hvacLoad = Math.max(heatingLoadTotal, coolingLoadTotal);
 
-  // Total calculated load
-  const totalCalculatedLoad = first8000VA + remainingLoad + hvacLoad;
+  // Total calculated load (EVSE at 100%, not derated)
+  const totalCalculatedLoad = first8000VA + remainingLoad + hvacLoad + evseLoadTotal;
 
   // Calculated amperage at 240V
   const calculatedAmperage = Math.ceil(totalCalculatedLoad / 240);
@@ -51,6 +57,7 @@ export function calculateNECLoad(data: LoadCalculationData): CalculationResult {
     heatingLoadTotal,
     coolingLoadTotal,
     otherLoadTotal,
+    evseLoadTotal,
     first8000VA,
     remainingLoad: Math.round(remainingLoad),
     hvacLoad,

@@ -168,6 +168,33 @@ export function generateLoadCalculationPDF(
     yPos = (doc as any).lastAutoTable.finalY + 6;
   }
 
+  // EVSE Load - filter out zero-count loads (calculated at 100% per NEC 625.42)
+  const activeEVSELoads = data.evseLoads.filter(load => load.count > 0);
+  if (activeEVSELoads.length > 0) {
+    doc.setFontSize(11);
+    doc.setFont("helvetica", "bold");
+    doc.text("EVSE load (per NEC 625.42 - calculated at 100%)", 14, yPos);
+    yPos += 4;
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [["Description", "Count", "VA", "Total"]],
+      body: activeEVSELoads.map(load => [
+        load.name,
+        load.count.toString(),
+        `${load.vaPerItem.toLocaleString()} VA`,
+        `${(load.count * load.vaPerItem).toLocaleString()} VA`
+      ]),
+      theme: "striped",
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold", fontSize: 8 },
+      alternateRowStyles: { fillColor: [250, 250, 250] },
+      margin: { bottom: 20 },
+    });
+
+    yPos = (doc as any).lastAutoTable.finalY + 6;
+  }
+
   // Final Calculation
   doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
@@ -180,6 +207,7 @@ export function generateLoadCalculationPDF(
       ["First 8,000 VA at 100% (per NEC 220.82(B)(1))", `${result.first8000VA.toLocaleString()} VA`],
       ["Remaining load at 40% (per NEC 220.82(B)(1))", `${result.remainingLoad.toLocaleString()} VA`],
       ["HVAC load (per NEC 220.82(C))", `${result.hvacLoad.toLocaleString()} VA`],
+      ["EVSE load at 100% (per NEC 625.42)", `${result.evseLoadTotal.toLocaleString()} VA`],
       ["Total calculated load for single dwelling unit", `${result.totalCalculatedLoad.toLocaleString()} VA`],
       ["Calculated amperage (load / 240V)", `${result.calculatedAmperage} A`],
       ["Existing or proposed service amperage", `${result.proposedServiceAmperage} A`],

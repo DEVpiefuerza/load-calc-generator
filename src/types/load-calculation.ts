@@ -10,6 +10,7 @@ export interface HVACLoad {
   vaPerItem: number;
   voltage?: number;
   isCustom?: boolean;
+  id?: string;
 }
 
 export interface ApplianceSpec {
@@ -27,6 +28,7 @@ export interface OtherLoad {
   vaPerItem: number;
   voltage?: number;
   isCustom?: boolean;
+  id?: string;
 }
 
 export interface ProjectInfo {
@@ -42,12 +44,22 @@ export interface ProjectInfo {
   email: string;
 }
 
+export interface EVSELoad {
+  name: string;
+  count: number;
+  vaPerItem: number;
+  voltage: number;
+  isCustom?: boolean;
+  id?: string;
+}
+
 export interface LoadCalculationData {
   projectInfo: ProjectInfo;
   generalLoad: GeneralLoad;
   heatingLoads: HVACLoad[];
   coolingLoads: HVACLoad[];
   otherLoads: OtherLoad[];
+  evseLoads: EVSELoad[];
   proposedServiceAmperage: number;
 }
 
@@ -56,6 +68,7 @@ export interface CalculationResult {
   heatingLoadTotal: number;
   coolingLoadTotal: number;
   otherLoadTotal: number;
+  evseLoadTotal: number;
   first8000VA: number;
   remainingLoad: number;
   hvacLoad: number;
@@ -99,4 +112,12 @@ export const COMMON_APPLIANCES: ApplianceSpec[] = [
   { name: "Spa/hot tub", description: "7,000 W", defaultVA: 7000, defaultCount: 0, defaultVoltage: 240 },
   { name: "Sump pump", description: "200 W, ~ 1/4 hp", defaultVA: 200, defaultCount: 0, defaultVoltage: 120 },
   { name: "Wall oven (Electric)", description: "4,000 W", defaultVA: 4000, defaultCount: 0, defaultVoltage: 240 },
+];
+
+// Common EVSE (Electric Vehicle Service Equipment) options - calculated at 100% per NEC 625.42
+export const COMMON_EVSE: ApplianceSpec[] = [
+  { name: "EVSE Level 2 (25A)", description: "6,000 W (25A at 240V)", defaultVA: 6000, defaultCount: 0, defaultVoltage: 240 },
+  { name: "EVSE Level 2 (32A)", description: "7,680 W (32A at 240V)", defaultVA: 7680, defaultCount: 0, defaultVoltage: 240 },
+  { name: "EVSE Level 2 (40A)", description: "9,600 W (40A at 240V)", defaultVA: 9600, defaultCount: 0, defaultVoltage: 240 },
+  { name: "EVSE Level 2 (48A)", description: "11,520 W (48A at 240V)", defaultVA: 11520, defaultCount: 0, defaultVoltage: 240 },
 ];

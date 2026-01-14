@@ -90,17 +90,11 @@ export function LiveCalculationPanel({ result, onProposedServiceChange }: LiveCa
           </div>
 
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">EV charging multiplier</span>
-              <Input
-                type="number"
-                value={100}
-                readOnly
-                className="w-16 h-8 text-sm"
-              />
-              <span className="text-sm text-muted-foreground">%</span>
+            <div>
+              <p className="text-sm font-medium">EVSE load at 100%</p>
+              <p className="text-xs text-muted-foreground">Per NEC 625.42</p>
             </div>
-            <span className="font-medium">0 VA</span>
+            <span className="font-medium">{result.evseLoadTotal.toLocaleString()} VA</span>
           </div>
 
           <div className="flex items-center justify-between border-t pt-3 font-semibold">
