@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { LoadCalculationData, COMMON_APPLIANCES, COMMON_HEATING, COMMON_COOLING, CalculationResult } from "@/types/load-calculation";
+import { LoadCalculationData, COMMON_APPLIANCES, COMMON_HEATING, COMMON_COOLING, COMMON_EVSE, CalculationResult } from "@/types/load-calculation";
 import { FileDown } from "lucide-react";
 import { calculateNECLoad } from "@/lib/nec-calculations";
 import { LiveCalculationPanel } from "./LiveCalculationPanel";
@@ -36,26 +36,37 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
       smallApplianceCircuits: 2,
       laundryCircuits: 1,
     },
-    heatingLoads: COMMON_HEATING.map(app => ({
+    heatingLoads: COMMON_HEATING.map((app, idx) => ({
       name: app.name,
       count: app.defaultCount,
       vaPerItem: app.defaultVA,
       voltage: app.defaultVoltage,
       isCustom: false,
+      id: `heating-${idx}`,
     })),
-    coolingLoads: COMMON_COOLING.map(app => ({
+    coolingLoads: COMMON_COOLING.map((app, idx) => ({
       name: app.name,
       count: app.defaultCount,
       vaPerItem: app.defaultVA,
       voltage: app.defaultVoltage,
       isCustom: false,
+      id: `cooling-${idx}`,
     })),
-    otherLoads: COMMON_APPLIANCES.map(app => ({
+    otherLoads: COMMON_APPLIANCES.map((app, idx) => ({
       name: app.name,
       count: app.defaultCount,
       vaPerItem: app.defaultVA,
       voltage: app.defaultVoltage,
       isCustom: false,
+      id: `other-${idx}`,
+    })),
+    evseLoads: COMMON_EVSE.map((app, idx) => ({
+      name: app.name,
+      count: app.defaultCount,
+      vaPerItem: app.defaultVA,
+      voltage: app.defaultVoltage || 240,
+      isCustom: false,
+      id: `evse-${idx}`,
     })),
     proposedServiceAmperage: 200,
   });
@@ -83,11 +94,12 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
   };
 
   const addCustomHeatingLoad = () => {
+    const customId = `heating-custom-${Date.now()}`;
     setFormData({
       ...formData,
       heatingLoads: [
         ...formData.heatingLoads,
-        { name: "Custom Heating", count: 1, vaPerItem: 0, voltage: 240, isCustom: true },
+        { name: "Custom Heating", count: 1, vaPerItem: 0, voltage: 240, isCustom: true, id: customId },
       ],
     });
   };
@@ -99,11 +111,12 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
   };
 
   const addCustomCoolingLoad = () => {
+    const customId = `cooling-custom-${Date.now()}`;
     setFormData({
       ...formData,
       coolingLoads: [
         ...formData.coolingLoads,
-        { name: "Additional HVAC Unit", count: 1, vaPerItem: 0, voltage: 240, isCustom: true },
+        { name: "Additional HVAC Unit", count: 1, vaPerItem: 0, voltage: 240, isCustom: true, id: customId },
       ],
     });
   };
@@ -115,11 +128,12 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
   };
 
   const addCustomLoad = () => {
+    const customId = `other-custom-${Date.now()}`;
     setFormData({
       ...formData,
       otherLoads: [
         ...formData.otherLoads,
-        { name: "Custom Load", count: 1, vaPerItem: 0, voltage: 120, isCustom: true },
+        { name: "Custom Load", count: 1, vaPerItem: 0, voltage: 120, isCustom: true, id: customId },
       ],
     });
   };
@@ -155,6 +169,35 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
     const newOtherLoads = [...formData.otherLoads];
     newOtherLoads[index] = { ...newOtherLoads[index], name };
     setFormData({ ...formData, otherLoads: newOtherLoads });
+  };
+
+  // EVSE handlers
+  const updateEVSELoad = (index: number, field: string, value: number) => {
+    const newEVSELoads = [...formData.evseLoads];
+    newEVSELoads[index] = { ...newEVSELoads[index], [field]: value };
+    setFormData({ ...formData, evseLoads: newEVSELoads });
+  };
+
+  const addCustomEVSELoad = () => {
+    const customId = `evse-custom-${Date.now()}`;
+    setFormData({
+      ...formData,
+      evseLoads: [
+        ...formData.evseLoads,
+        { name: "Custom EVSE", count: 1, vaPerItem: 0, voltage: 240, isCustom: true, id: customId },
+      ],
+    });
+  };
+
+  const removeCustomEVSELoad = (index: number) => {
+    const newEVSELoads = formData.evseLoads.filter((_, i) => i !== index);
+    setFormData({ ...formData, evseLoads: newEVSELoads });
+  };
+
+  const updateCustomEVSELoadName = (index: number, name: string) => {
+    const newEVSELoads = [...formData.evseLoads];
+    newEVSELoads[index] = { ...newEVSELoads[index], name };
+    setFormData({ ...formData, evseLoads: newEVSELoads });
   };
 
   const handlePrefillToggle = (checked: boolean) => {
@@ -478,7 +521,7 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
             const description = `${load.vaPerItem} VA (${amps}A at ${load.voltage}V)`;
             
             return (
-              <div key={`${load.name}-${index}`} className="grid grid-cols-12 gap-2 items-center">
+              <div key={load.id || `heating-${index}`} className="grid grid-cols-12 gap-2 items-center">
                 <div className="col-span-4">
                   {load.isCustom ? (
                     <Input
@@ -588,7 +631,7 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
             const description = `${load.vaPerItem} VA (${amps}A at ${load.voltage}V)`;
             
             return (
-              <div key={`${load.name}-${index}`} className="grid grid-cols-12 gap-2 items-center">
+              <div key={load.id || `cooling-${index}`} className="grid grid-cols-12 gap-2 items-center">
                 <div className="col-span-4">
                   {load.isCustom ? (
                     <Input
@@ -698,7 +741,7 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
             const description = `${load.vaPerItem} VA (${amps}A at ${load.voltage}V)`;
             
             return (
-              <div key={`${load.name}-${index}`} className="grid grid-cols-12 gap-2 items-center">
+              <div key={load.id || `other-${index}`} className="grid grid-cols-12 gap-2 items-center">
                 <div className="col-span-4">
                   {load.isCustom ? (
                     <Input
@@ -783,6 +826,104 @@ export function LoadCalculationForm({ onSubmit }: LoadCalculationFormProps) {
             onClick={addCustomLoad}
           >
             + Add Custom Load
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>EVSE Load (NEC 625.42)</CardTitle>
+          <CardDescription>Electric Vehicle Service Equipment - calculated at 100%</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground pb-2 border-b">
+            <div className="col-span-4"></div>
+            <div className="col-span-2 text-center">Qty.</div>
+            <div className="col-span-2 text-center">VA</div>
+            <div className="col-span-2 text-center">V</div>
+            <div className="col-span-2 text-center">Total</div>
+          </div>
+          {formData.evseLoads.map((load, index) => {
+            const evseSpec = COMMON_EVSE[index];
+            const total = load.count * load.vaPerItem;
+            const amps = load.voltage ? (load.vaPerItem / load.voltage).toFixed(1) : 0;
+            const description = `${load.vaPerItem.toLocaleString()} VA (${amps}A at ${load.voltage}V)`;
+            
+            return (
+              <div key={load.id || `evse-${index}`} className="grid grid-cols-12 gap-2 items-center">
+                <div className="col-span-4">
+                  {load.isCustom ? (
+                    <Input
+                      value={load.name}
+                      onChange={(e) => updateCustomEVSELoadName(index, e.target.value)}
+                      className="h-8 text-sm font-medium mb-1"
+                      placeholder="Custom EVSE name"
+                    />
+                  ) : (
+                    <p className="text-sm font-medium">{load.name}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">{description}</p>
+                </div>
+                <div className="col-span-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    value={load.count}
+                    onChange={(e) => updateEVSELoad(index, 'count', parseInt(e.target.value) || 0)}
+                    className="h-9 text-center"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <Input
+                    type="number"
+                    min="0"
+                    value={load.vaPerItem}
+                    onChange={(e) => updateEVSELoad(index, 'vaPerItem', parseInt(e.target.value) || 0)}
+                    className="h-9 text-center"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <div className="h-9 flex items-center justify-center text-sm text-muted-foreground">
+                    {load.voltage}
+                  </div>
+                </div>
+                <div className="col-span-2 flex items-center gap-2">
+                  <div className="flex-1 h-9 flex items-center justify-center bg-muted rounded-md text-sm font-medium">
+                    {total.toLocaleString()}
+                  </div>
+                  {load.isCustom && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9"
+                      onClick={() => removeCustomEVSELoad(index)}
+                    >
+                      ×
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          
+          {/* EVSE Load Total */}
+          <div className="grid grid-cols-12 gap-2 items-center pt-2 border-t">
+            <div className="col-span-10 text-right">
+              <span className="text-sm font-bold text-muted-foreground">Total (at 100%):</span>
+            </div>
+            <div className="col-span-2 flex items-center justify-center">
+              <span className="text-sm font-bold">{liveResult?.evseLoadTotal.toLocaleString() || 0} VA</span>
+            </div>
+          </div>
+          
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={addCustomEVSELoad}
+          >
+            + Add Custom EVSE Load
           </Button>
         </CardContent>
       </Card>
